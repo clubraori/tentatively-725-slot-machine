@@ -43,10 +43,11 @@ function installCabinet(context) {
 
   const finish = (color, metalness = 0.05, roughness = 0.44) => new THREE.MeshStandardMaterial({color, metalness, roughness});
   const shell = finish(0xe3c39f, 0.03, 0.58);
-  const rear = finish(0x624865);
+  const rear = finish(0x504351, 0.04, 0.73);
+  const back = finish(0x302932, 0.08, 0.67);
   const mauve = finish(0x85677a);
-  const inset = finish(0x323141);
-  const rubber = finish(0x1c1729);
+  const inset = finish(0x383436);
+  const rubber = finish(0x211d21, 0.03, 0.65);
   const brass = finish(0x785038, 0.24);
   const chrome = finish(0xb5a69d, 0.43, 0.31);
   const red = finish(0xab443c, 0.08, 0.26);
@@ -61,13 +62,27 @@ function installCabinet(context) {
     return mesh;
   }
 
-  // The rear moulding is offset so its edge remains visible behind the front panel.
-  slab(cabinet, -0.25, -0.11, -0.38, 8.41, 4.06, 0.62, 0.35, rear, 0.15);
+  // A stepped rear housing leaves room for the picture tube behind the faceplate.
+  slab(cabinet, -0.14, -0.06, -1.26, 8.21, 3.88, 0.62, 0.34, back, 0.13);
+  slab(cabinet, -0.27, -0.09, -0.72, 8.48, 4.07, 0.93, 0.35, rear, 0.15);
   slab(cabinet, -0.54, -2.15, -0.20, 8.22, 0.28, 0.77, 0.12, rubber, 0.045);
   slab(cabinet, -0.52, 0.02, 0.22, 8.23, 4.11, 0.36, 0.35, shell, 0.15);
   slab(cabinet, -0.52, 1.73, 0.75, 7.55, 0.33, 0.02, 0.12, brass, 0.025);
-  slab(cabinet, -0.52, 0.10, 0.61, 7.85, 2.86, 0.12, 0.30, inset, 0.085);
-  slab(cabinet, -0.52, 0.10, 0.78, 7.59, 2.63, 0.07, 0.28, rubber, 0.045);
+  slab(cabinet, -0.52, 0.10, 0.61, 7.85, 2.86, 0.16, 0.42, inset, 0.09);
+  slab(cabinet, -0.52, 0.10, 0.78, 7.59, 2.66, 0.07, 0.36, rubber, 0.045);
+
+  // A convex picture tube behind the accessible HTML reels.
+  const glassGeometry = new THREE.PlaneGeometry(7.48, 2.55, 32, 16);
+  const surface = glassGeometry.attributes.position;
+  for (let i = 0; i < surface.count; i += 1) {
+    const x = surface.getX(i) / 3.74;
+    const y = surface.getY(i) / 1.275;
+    surface.setZ(i, 0.26 * (1 - x * x) * (1 - y * y));
+  }
+  glassGeometry.computeVertexNormals();
+  const glass = new THREE.Mesh(glassGeometry, finish(0x15211b, 0.15, 0.32));
+  glass.position.set(-0.52, 0.10, 0.88);
+  cabinet.add(glass);
   slab(cabinet, -0.53, -1.68, 0.75, 7.55, 0.37, 0.035, 0.13, mauve, 0.035);
 
   for (let index = 0; index < 8; index += 1) {
