@@ -34,7 +34,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 }
 .colour-field::after {
   inset: 0;
-  background: radial-gradient(ellipse at 49% 46%, transparent 37%, #17112033 67%, #150e1dc2 100%),
+  background: radial-gradient(ellipse at 50% 44%, transparent 36%, #17112047 65%, #100b1ad9 100%),
     linear-gradient(180deg, #1b122848, transparent 38%, #190f2666);
 }
 @keyframes field-drift {
@@ -54,7 +54,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 }
 .crt-static::after {
   inset: 0;
-  background: repeating-linear-gradient(to bottom, transparent 0 3px, #0c081109 3px 4px);
+  background: radial-gradient(ellipse at 50% 46%, transparent 53%, #0b07111f 80%, #0b07115e 100%),
+    repeating-linear-gradient(to bottom, transparent 0 3px, #0c081109 3px 4px);
 }
 @keyframes static-shift {
   0%, 100% { transform: translate(0, 0); }
@@ -94,8 +95,32 @@ h1 span { color: var(--acid); }
 .cabinet-brand b { color: var(--acid); }
 .cabinet-model { margin-left: auto; opacity: .85; }
 .cabinet-indicator { width: .67em; height: .67em; border-radius: 50%; background: #fff5a5; box-shadow: 0 0 8px #fff5a587; }
-.monitor { position: absolute; left: 9.25%; top: 25.8%; width: 71.55%; height: 44.6%; border-radius: 3.4% / 10%; background: radial-gradient(ellipse at 50% 24%, #28342d, #151e1b 66%, #0c1211); box-shadow: inset 0 0 15px 4px #000c; overflow: hidden; padding: 1.55% 2%; }
-.monitor::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 22px #0008; background: radial-gradient(ellipse at 35% 0%, #dddcc414, transparent 48%), repeating-linear-gradient(180deg, transparent 0 2px, #06020d26 2px 3px, transparent 3px 4px); pointer-events: none; }
+.monitor {
+  position: absolute;
+  left: 9.25%;
+  top: 25.8%;
+  width: 71.55%;
+  height: 44.6%;
+  border-radius: 5% / 16%;
+  background: radial-gradient(ellipse at 50% 26%, #29372e, #17211a 64%, #0b100d);
+  box-shadow: inset 0 0 5px 2px #000c, inset 0 0 26px 9px #0008, 0 0 0 2px #0c0a0a;
+  overflow: hidden;
+  padding: 1.55% 2%;
+}
+.rendered .monitor {
+  background: radial-gradient(ellipse at 50% 30%, #24392c60, #111c1690 69%, #080a08e0);
+}
+.monitor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 2px 3px #d5e7cb31, inset 0 -3px 7px #050606a8;
+  background: radial-gradient(ellipse at 36% -13%, #eee5c936, transparent 56%),
+    radial-gradient(ellipse at 51% 47%, transparent 55%, #02070366 100%),
+    repeating-linear-gradient(180deg, transparent 0 2px, #06020d32 2px 3px, transparent 3px 4px);
+  pointer-events: none;
+}
 .reels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 100%; align-items: stretch; }
 .reel { --phosphor: #c9b7ff; position: relative; min-width: 0; overflow: hidden; display: grid; grid-template-rows: min-content 1fr min-content; color: var(--phosphor); border-right: 1px solid #b4f8db33; }
 .reel:last-child { border: 0; }

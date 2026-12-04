@@ -5,6 +5,7 @@
   let muted = false;
   let audio;
   let output;
+  let effects;
   let noise;
   try { muted = localStorage.getItem('t725-muted') === 'yes'; } catch {}
 
@@ -30,7 +31,7 @@
     low.type = 'lowpass';
     low.frequency.value = 4150;
     const level = audio.createGain();
-    level.gain.value = 0.20;
+    level.gain.value = 0.25;
     source.connect(high).connect(low).connect(level).connect(output);
     source.start();
   }
@@ -48,6 +49,9 @@
       output = audio.createGain();
       output.gain.value = 0;
       output.connect(audio.destination);
+      effects = audio.createGain();
+      effects.gain.value = 2.55;
+      effects.connect(output);
       noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * 3), audio.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
@@ -64,7 +68,7 @@
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(level, time + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
-    gain.connect(output);
+    gain.connect(effects);
     return gain;
   }
 
@@ -87,6 +91,32 @@
     resonator.connect(envelope(time, length, level));
     resonator.start(time);
     resonator.stop(time + length);
+  }
+
+  function ringCoin(time, pitch, strength) {
+    // Inharmonic partials decay at different speeds, like struck metal.
+    const partials = [
+      {ratio: 1, level: 0.35, decay: 0.24},
+      {ratio: 1.56, level: 0.29, decay: 0.15},
+      {ratio: 2.27, level: 0.20, decay: 0.094},
+      {ratio: 3.23, level: 0.10, decay: 0.045},
+    ];
+    click(time, 3200, 0.025, strength * 0.48);
+    for (const {ratio, level, decay} of partials) {
+      const partial = audio.createOscillator();
+      partial.frequency.value = pitch * ratio;
+      partial.connect(envelope(time, decay, strength * level));
+      partial.start(time);
+      partial.stop(time + decay);
+    }
+  }
+
+  function coinBell(time) {
+    // The short first hit gives the following three strikes their cha-ching shape.
+    click(time, 1850, 0.049, 0.29);
+    ringCoin(time + 0.054, 1030, 0.42);
+    ringCoin(time + 0.192, 1300, 0.40);
+    ringCoin(time + 0.338, 1560, 0.40);
   }
 
   toggle.addEventListener('click', () => {
@@ -118,6 +148,7 @@
     const time = audio.currentTime + (detail.animate ? 0.008 : 0.10);
     click(time, 1030 - detail.index * 115, 0.060, 0.3);
     strike(time, 260 - detail.index * 24, 0.071, 0.16);
+    if (detail.last) coinBell(time + 0.069);
   });
   updateAudio();
 })();
