@@ -11,7 +11,7 @@
   function updateAudio() {
     const playing = !muted && audio?.state === 'running';
     if (output) {
-      output.gain.setTargetAtTime(playing && !document.hidden ? 0.32 : 0, audio.currentTime, 0.025);
+      output.gain.setTargetAtTime(playing ? 0.32 : 0, audio.currentTime, 0.025);
     }
     toggle.hidden = !available;
     toggle.setAttribute('aria-pressed', String(playing));
@@ -95,7 +95,9 @@
     else prepareAudio();
     try { localStorage.setItem('t725-muted', muted ? 'yes' : 'no'); } catch {}
   });
-  document.addEventListener('visibilitychange', updateAudio);
+  document.addEventListener('click', event => {
+    if (event.isTrusted && !audio && !toggle.contains(event.target)) prepareAudio();
+  });
 
   // An original dry latch, spring chatter and reel stops. Each stop is driven by the actual reel.
   document.addEventListener('machine:spin', ({detail}) => {
