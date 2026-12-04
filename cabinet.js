@@ -1,0 +1,145 @@
+let THREE;
+
+const stage = document.querySelector('#cabinet-stage');
+const mount = document.querySelector('#cabinet-render');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function roundedRect(width, height, radius) {
+  const x = -width / 2;
+  const y = -height / 2;
+  const path = new THREE.Shape();
+  path.moveTo(x + radius, y);
+  path.lineTo(x + width - radius, y);
+  path.quadraticCurveTo(x + width, y, x + width, y + radius);
+  path.lineTo(x + width, y + height - radius);
+  path.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  path.lineTo(x + radius, y + height);
+  path.quadraticCurveTo(x, y + height, x, y + height - radius);
+  path.lineTo(x, y + radius);
+  path.quadraticCurveTo(x, y, x + radius, y);
+  return path;
+}
+
+function installCabinet(context) {
+  const renderer = new THREE.WebGLRenderer({canvas: context.canvas, context, alpha: true, antialias: true});
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(max-width: 640px)').matches ? 1.45 : 1.8));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.3;
+  mount.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-5.25, 5.25, 2.85, -2.85, 0.1, 60);
+  camera.position.set(0, 0, 16);
+  scene.add(new THREE.HemisphereLight(0xffecf8, 0x3c1158, 2.15));
+  const key = new THREE.DirectionalLight(0xffefce, 2.7);
+  key.position.set(-4, 6, 6);
+  scene.add(key);
+  const bounce = new THREE.DirectionalLight(0xff5688, 1.1);
+  bounce.position.set(4, -2, 2);
+  scene.add(bounce);
+  const cabinet = new THREE.Group();
+  scene.add(cabinet);
+
+  const finish = (color, metalness = 0.05, roughness = 0.44) => new THREE.MeshStandardMaterial({color, metalness, roughness});
+  const shell = finish(0xecc29e);
+  const rear = finish(0x8553b5);
+  const mauve = finish(0xa75f9b);
+  const inset = finish(0x323141);
+  const rubber = finish(0x1c1729);
+  const brass = finish(0x9c5a39, 0.32);
+  const chrome = finish(0xa696ad, 0.52, 0.28);
+  const red = finish(0xe04838, 0.12, 0.19);
+
+  function slab(parent, x, y, z, width, height, depth, radius, material, bevel = 0.06) {
+    const geometry = new THREE.ExtrudeGeometry(roundedRect(width, height, radius), {
+      depth, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: bevel, bevelThickness: bevel, curveSegments: 8
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  }
+
+  // The rear moulding is offset so its edge remains visible behind the front panel.
+  slab(cabinet, -0.25, -0.11, -0.38, 8.41, 4.06, 0.62, 0.35, rear, 0.15);
+  slab(cabinet, -0.54, -2.15, -0.20, 8.22, 0.28, 0.77, 0.12, rubber, 0.045);
+  slab(cabinet, -0.52, 0.02, 0.22, 8.23, 4.11, 0.36, 0.35, shell, 0.15);
+  slab(cabinet, -0.52, 1.73, 0.75, 7.55, 0.33, 0.02, 0.12, brass, 0.025);
+  slab(cabinet, -0.52, 0.10, 0.61, 7.85, 2.86, 0.12, 0.30, inset, 0.085);
+  slab(cabinet, -0.52, 0.10, 0.78, 7.59, 2.63, 0.07, 0.28, rubber, 0.045);
+  slab(cabinet, -0.53, -1.68, 0.75, 7.55, 0.37, 0.035, 0.13, mauve, 0.035);
+
+  for (let index = 0; index < 8; index += 1) {
+    slab(cabinet, 2.06 + index * 0.14, -1.68, 0.80, 0.065, 0.16, 0.012, 0.028, inset, 0.008);
+  }
+
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.55, 24), chrome);
+  axle.rotation.z = Math.PI / 2;
+  axle.position.set(3.89, -1.09, 0.14);
+  scene.add(axle);
+  const lever = new THREE.Group();
+  lever.position.set(4.18, -1.09, 0.14);
+  scene.add(lever);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.069, 0.096, 1.91, 20), chrome);
+  shaft.position.set(0, 0.95, 0);
+  lever.add(shaft);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.30, 28, 18), red);
+  knob.position.y = 1.99;
+  lever.add(knob);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), chrome);
+  lever.add(cap);
+  lever.rotation.z = -0.15;
+
+  let lost = false;
+  let animation = 0;
+  function draw() {
+    if (!lost) renderer.render(scene, camera);
+  }
+  function resize() {
+    if (stage.clientWidth && stage.clientHeight && !lost) {
+      renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+      draw();
+    }
+  }
+  new ResizeObserver(resize).observe(stage);
+  context.canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    lost = true;
+    cancelAnimationFrame(animation);
+    stage.classList.remove('rendered');
+  });
+  context.canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    lever.rotation.set(0, 0, -0.15);
+    resize();
+    stage.classList.add('rendered');
+  });
+  document.addEventListener('machine:spin', () => {
+    if (lost || reducedMotion.matches || document.body.classList.contains('motion-paused')) return;
+    cancelAnimationFrame(animation);
+    const start = performance.now();
+    function pull(now) {
+      const phase = Math.min((now - start) / 680, 1);
+      const travel = Math.pow(Math.sin(phase * Math.PI), 1.7);
+      lever.rotation.z = -0.15 - travel * 0.53;
+      lever.rotation.x = travel * 1.25;
+      draw();
+      if (phase < 1) animation = requestAnimationFrame(pull);
+    }
+    animation = requestAnimationFrame(pull);
+  });
+  resize();
+  stage.classList.add('rendered');
+}
+
+try {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('webgl2', {alpha: true, antialias: true});
+  if (context) {
+    THREE = await import('./vendor/three.module.js');
+    installCabinet(context);
+  }
+} catch (error) {
+  console.warn('Cabinet preview unavailable. The machine controls are still ready.', error);
+}
