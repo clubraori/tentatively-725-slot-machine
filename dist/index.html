@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1a124d"><meta name="description" content="Four reels. One unexpected creative brief. A generative playground from Tentatively 725."><title>The Slot Machine — Tentatively 725</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><script src="deck.js" defer></script><script src="app.js" defer></script><script type="module" src="cabinet.js"></script></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1a124d"><meta name="description" content="Four reels. One unexpected creative brief. A generative playground from Tentatively 725."><title>The Slot Machine — Tentatively 725</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><script src="deck.js" defer></script><script src="feedback.js" defer></script><script src="app.js" defer></script><script type="module" src="cabinet.js"></script></head>
 <body>
 <div class="colour-field" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to the machine</a>
@@ -16,7 +16,7 @@
 <section id="machine-view" class="view">
   <div class="intro">
     <div class="intro-title"><p class="label">Tentatively 725’s creative brief generator</p><h1>The Slot Machine<span>.</span></h1></div>
-    <p class="intro-copy">Pull the lever for your next creative brief. Hold any reel to keep it in play.</p>
+    <p class="intro-copy">Drag down or tap to spin. Hold any reel to keep its prompt.</p>
   </div>
   <div class="machine" aria-label="Creative brief slot machine">
     <div class="cabinet-stage" id="cabinet-stage">
@@ -30,7 +30,7 @@
     <div class="machine-console">
       <div class="cadence"><label for="duration">Sprint length</label><select id="duration"><option value="7">One week</option><option value="14" selected>Two weeks</option></select></div>
       <button id="spin" class="primary spin-button"><span>Spin the machine</span><i aria-hidden="true">✦</i></button>
-      <div class="machine-meta"><span id="deck-stat"></span><p id="spin-hint">Hold any reel to keep it.</p></div>
+      <div class="machine-meta"><span id="deck-stat"></span><button type="button" id="sound-toggle" aria-label="Sound" aria-pressed="true" hidden>Sound <span>On</span></button></div>
     </div>
   </div>
   <div id="brief" class="brief-grid" aria-live="polite"></div>

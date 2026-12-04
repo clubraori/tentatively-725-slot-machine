@@ -2,9 +2,11 @@
 
 The cabinet is the interface. Three.js models the moulded shell, bezel and sprung lever. Four accessible HTML reels sit inside the CRT face so the prompt text, hold controls and focus state stay readable. The case has a CSS fallback and the reels work if the scene cannot load.
 
-The colour field drifts behind the cabinet. The lever swings only during a spin, with reels settling in order. The footer control pauses the background and future spin animations. Reduced motion gives an immediate result.
+A soft colour field moves under fine grain and a fixed vignette. A downward drag loads the lever, then releasing it past the threshold spins the reels. Tap, click and keyboard activation also work. The original sound uses a latch, spring chatter and a separate impact for each reel. Sound can be muted and some touch devices provide a short vibration. The footer control pauses the background and future spin animations. Reduced motion gives an immediate result.
 
-The four decks contain 40 prompts each, expanded from the 13 November 2026 whiteboard. A spin sets one input, theme, output and design constraint. It creates a seven- or fourteen-day brief with a starting point and midpoint check-in. The research prompt can be taken to an AI agent. Saved notes and prompts use browser storage. Shared links carry the selected prompts and sprint length.
+The brass faceplate, spring action and separate reel stops draw on the [SFO Museum mechanical gaming exhibition](https://www.sfomuseum.org/exhibitions/games-chance-gambling-devices-mechanical-age/gallery) and the [Nevada State Museum account of the Fey collection](https://epubs.nsla.nv.gov/statepubs/epubs/211385-2007-02.pdf#page=1).
+
+The four decks contain 40 prompts each, expanded from the 13 November 2026 whiteboard. A spin sets one input, theme, output and design constraint. It creates a seven- or fourteen-day brief with a starting point and midpoint check-in. Each built-in theme has a short explanation separate from its investigation prompt. Earlier saved and shared briefs recover context by the existing theme ID and title. The research prompt can be taken to an AI agent. Saved notes and prompts use browser storage. Shared links carry the selected prompts and sprint length.
 
 ## Run locally
 

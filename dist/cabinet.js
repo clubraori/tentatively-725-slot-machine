@@ -25,7 +25,7 @@ function installCabinet(context) {
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(max-width: 640px)').matches ? 1.45 : 1.8));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.3;
+  renderer.toneMappingExposure = 1.16;
   mount.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -35,21 +35,21 @@ function installCabinet(context) {
   const key = new THREE.DirectionalLight(0xffefce, 2.7);
   key.position.set(-4, 6, 6);
   scene.add(key);
-  const bounce = new THREE.DirectionalLight(0xff5688, 1.1);
+  const bounce = new THREE.DirectionalLight(0xca8d83, 0.62);
   bounce.position.set(4, -2, 2);
   scene.add(bounce);
   const cabinet = new THREE.Group();
   scene.add(cabinet);
 
   const finish = (color, metalness = 0.05, roughness = 0.44) => new THREE.MeshStandardMaterial({color, metalness, roughness});
-  const shell = finish(0xecc29e);
-  const rear = finish(0x8553b5);
-  const mauve = finish(0xa75f9b);
+  const shell = finish(0xe3c39f, 0.03, 0.58);
+  const rear = finish(0x624865);
+  const mauve = finish(0x85677a);
   const inset = finish(0x323141);
   const rubber = finish(0x1c1729);
-  const brass = finish(0x9c5a39, 0.32);
-  const chrome = finish(0xa696ad, 0.52, 0.28);
-  const red = finish(0xe04838, 0.12, 0.19);
+  const brass = finish(0x785038, 0.24);
+  const chrome = finish(0xb5a69d, 0.43, 0.31);
+  const red = finish(0xab443c, 0.08, 0.26);
 
   function slab(parent, x, y, z, width, height, depth, radius, material, bevel = 0.06) {
     const geometry = new THREE.ExtrudeGeometry(roundedRect(width, height, radius), {
@@ -74,6 +74,25 @@ function installCabinet(context) {
     slab(cabinet, 2.06 + index * 0.14, -1.68, 0.80, 0.065, 0.16, 0.012, 0.028, inset, 0.008);
   }
 
+  // The faceplate is fixed to the cabinet with recessed slotted screws.
+  const screwHead = new THREE.CylinderGeometry(0.056, 0.056, 0.036, 12);
+  const screwSeat = new THREE.CylinderGeometry(0.076, 0.076, 0.022, 16);
+  const screwSlot = new THREE.BoxGeometry(0.069, 0.011, 0.005);
+  for (const [x, y, slotAngle] of [[-4.15, 1.72, .53], [3.12, 1.72, -.36], [-4.15, -1.68, -.46], [3.12, -1.68, .27]]) {
+    const seat = new THREE.Mesh(screwSeat, inset);
+    seat.rotation.x = Math.PI / 2;
+    seat.position.set(x, y, 0.81);
+    cabinet.add(seat);
+    const head = new THREE.Mesh(screwHead, chrome);
+    head.rotation.x = Math.PI / 2;
+    head.position.set(x, y, 0.823);
+    cabinet.add(head);
+    const slot = new THREE.Mesh(screwSlot, inset);
+    slot.rotation.z = slotAngle;
+    slot.position.set(x, y, 0.844);
+    cabinet.add(slot);
+  }
+
   const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.55, 24), chrome);
   axle.rotation.z = Math.PI / 2;
   axle.position.set(3.89, -1.09, 0.14);
@@ -93,6 +112,7 @@ function installCabinet(context) {
 
   let lost = false;
   let animation = 0;
+  let returning = false;
   function draw() {
     if (!lost) renderer.render(scene, camera);
   }
@@ -106,6 +126,7 @@ function installCabinet(context) {
   context.canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     lost = true;
+    returning = false;
     cancelAnimationFrame(animation);
     stage.classList.remove('rendered');
   });
@@ -115,19 +136,49 @@ function installCabinet(context) {
     resize();
     stage.classList.add('rendered');
   });
-  document.addEventListener('machine:spin', () => {
-    if (lost || reducedMotion.matches || document.body.classList.contains('motion-paused')) return;
+  let travel = 0;
+  function setTravel(amount) {
+    travel = amount;
+    lever.rotation.z = -0.15 - amount * 0.64;
+    lever.rotation.x = amount * 1.18;
+    draw();
+  }
+
+  function moveLever(from, to, duration, easing, complete) {
     cancelAnimationFrame(animation);
     const start = performance.now();
-    function pull(now) {
-      const phase = Math.min((now - start) / 680, 1);
-      const travel = Math.pow(Math.sin(phase * Math.PI), 1.7);
-      lever.rotation.z = -0.15 - travel * 0.53;
-      lever.rotation.x = travel * 1.25;
-      draw();
-      if (phase < 1) animation = requestAnimationFrame(pull);
+    function frame(now) {
+      const phase = Math.min((now - start) / duration, 1);
+      setTravel(from + (to - from) * easing(phase));
+      if (phase < 1) animation = requestAnimationFrame(frame);
+      else complete?.();
     }
-    animation = requestAnimationFrame(pull);
+    animation = requestAnimationFrame(frame);
+  }
+
+  const spring = phase => 1 - Math.cos(phase * Math.PI * 2.4) * Math.pow(1 - phase, 3);
+  function release() {
+    returning = true;
+    moveLever(travel, 0, 415, spring, () => { returning = false; });
+  }
+
+  document.addEventListener('machine:lever-travel', ({detail}) => {
+    if (lost || reducedMotion.matches || document.body.classList.contains('motion-paused')) return;
+    if (detail === 0 && returning) return;
+    if (detail === 0 && travel > 0) {
+      release();
+      return;
+    }
+    cancelAnimationFrame(animation);
+    returning = false;
+    setTravel(Math.pow(detail, 1.35));
+  });
+
+  document.addEventListener('machine:spin', ({detail}) => {
+    if (lost || !detail.animate) return;
+    returning = true;
+    if (detail.dragged) release();
+    else moveLever(travel, 1, 188, phase => phase * phase, release);
   });
   resize();
   stage.classList.add('rendered');
