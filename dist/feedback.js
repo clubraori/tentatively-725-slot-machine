@@ -1,35 +1,61 @@
 (() => {
   const toggle = document.querySelector('#sound-toggle');
   const Audio = window.AudioContext || window.webkitAudioContext;
+  let available = Boolean(Audio);
   let muted = false;
   let audio;
   let output;
   let noise;
   try { muted = localStorage.getItem('t725-muted') === 'yes'; } catch {}
 
-  function updateToggle() {
-    toggle.hidden = !Audio;
-    toggle.setAttribute('aria-pressed', String(!muted));
-    toggle.querySelector('span').textContent = muted ? 'Off' : 'On';
+  function updateAudio() {
+    const playing = !muted && audio?.state === 'running';
+    if (output) {
+      output.gain.setTargetAtTime(playing && !document.hidden ? 0.32 : 0, audio.currentTime, 0.025);
+    }
+    toggle.hidden = !available;
+    toggle.setAttribute('aria-pressed', String(playing));
+    toggle.querySelector('span').textContent = playing ? 'On' : muted ? 'Off' : 'Enable';
+  }
+
+  function startStatic() {
+    // Band-limit the air hiss so it stays behind the mechanical clicks.
+    const source = audio.createBufferSource();
+    source.buffer = noise;
+    source.loop = true;
+    const high = audio.createBiquadFilter();
+    high.type = 'highpass';
+    high.frequency.value = 510;
+    const low = audio.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 4150;
+    const level = audio.createGain();
+    level.gain.value = 0.20;
+    source.connect(high).connect(low).connect(level).connect(output);
+    source.start();
   }
 
   function prepareAudio() {
-    if (!Audio || muted) return false;
+    if (!available || muted) return false;
     if (!audio) {
       try {
         audio = new Audio();
       } catch {
-        toggle.hidden = true;
+        available = false;
+        updateAudio();
         return false;
       }
       output = audio.createGain();
-      output.gain.value = 0.32;
+      output.gain.value = 0;
       output.connect(audio.destination);
-      noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.15), audio.sampleRate);
+      noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * 3), audio.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
+      startStatic();
+      audio.addEventListener('statechange', updateAudio);
     }
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    if (audio.state !== 'running') audio.resume().then(updateAudio, updateAudio);
+    updateAudio();
     return true;
   }
 
@@ -64,11 +90,12 @@
   }
 
   toggle.addEventListener('click', () => {
-    muted = !muted;
-    if (audio) output.gain.setTargetAtTime(muted ? 0 : 0.32, audio.currentTime, 0.012);
+    muted = !muted && audio?.state === 'running';
+    if (muted) updateAudio();
+    else prepareAudio();
     try { localStorage.setItem('t725-muted', muted ? 'yes' : 'no'); } catch {}
-    updateToggle();
   });
+  document.addEventListener('visibilitychange', updateAudio);
 
   // An original dry latch, spring chatter and reel stops. Each stop is driven by the actual reel.
   document.addEventListener('machine:spin', ({detail}) => {
@@ -90,5 +117,5 @@
     click(time, 1030 - detail.index * 115, 0.060, 0.3);
     strike(time, 260 - detail.index * 24, 0.071, 0.16);
   });
-  updateToggle();
+  updateAudio();
 })();
